@@ -1,34 +1,26 @@
-# model/train_model.py
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split
 import joblib
-import os
+from sklearn.preprocessing import LabelEncoder
+from sklearn.ensemble import RandomForestClassifier
 
-# Load the dataset
-df = pd.read_csv("train.csv")
+# Load and preprocess the dataset
+df = pd.read_csv('train.csv')
 
-# Rename target column if needed
-if "Reached.on.Time_Y.N" in df.columns:
-    df.rename(columns={"Reached.on.Time_Y.N": "Reached_on_Time"}, inplace=True)
+# Initialize label encoders for categorical features
+label_encoders = {}
+for column in ['Warehouse_block', 'Mode_of_Shipment', 'Product_importance', 'Gender']:
+    le = LabelEncoder()
+    df[column] = le.fit_transform(df[column])
+    label_encoders[column] = le
 
-# Define features and target
-target = "Reached_on_Time"
-X = df.drop(columns=[target])
-y = df[target]
+# Split features and target
+X = df.drop(['Reached.on.Time_Y.N'], axis=1)
+y = df['Reached.on.Time_Y.N']
 
-# Convert categorical features to dummies
-X_encoded = pd.get_dummies(X)
+# Train the model (RandomForest in this case)
+model = RandomForestClassifier()
+model.fit(X, y)
 
-# Split data
-X_train, X_test, y_train, y_test = train_test_split(X_encoded, y, test_size=0.2, random_state=42)
-
-# Train the model
-model = RandomForestClassifier(n_estimators=100, random_state=42)
-model.fit(X_train, y_train)
-
-# Save model
-os.makedirs("app", exist_ok=True)
-joblib.dump(model, "app/model.pkl", protocol=4)
-
-print("✅ Model trained and saved to app/model.pkl")
+# Save the model and label encoders
+joblib.dump(model, 'app/model.pkl')
+joblib.dump(label_encoders, 'app/label_encoders.pkl')

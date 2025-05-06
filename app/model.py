@@ -1,19 +1,20 @@
-import os
 import joblib
 import pandas as pd
 
-# Path to the saved model
-MODEL_PATH = os.path.join(os.path.dirname(__file__), "model.pkl")
+# Load the trained model and label encoders
+model = joblib.load("app/model.pkl")
+label_encoders = joblib.load("app/label_encoders.pkl")
 
-# Safe check to ensure model file exists
-if not os.path.exists(MODEL_PATH):
-    raise FileNotFoundError(f"Model not found at {MODEL_PATH}")
+# Preprocess function for prediction
+def preprocess_input(input_data):
+    input_data['Warehouse_block'] = label_encoders['Warehouse_block'].transform(input_data['Warehouse_block'])
+    input_data['Mode_of_Shipment'] = label_encoders['Mode_of_Shipment'].transform(input_data['Mode_of_Shipment'])
+    input_data['Product_importance'] = label_encoders['Product_importance'].transform(input_data['Product_importance'])
+    input_data['Gender'] = label_encoders['Gender'].transform(input_data['Gender'])
+    return input_data
 
-# Load the model
-model = joblib.load(MODEL_PATH)
-
-# Function to make a prediction
-def predict(input_data: dict) -> int:
-    df = pd.DataFrame([input_data])
-    prediction = model.predict(df)
-    return int(prediction[0])
+# Predict function
+def predict(features):
+    features = preprocess_input(features)
+    prediction = model.predict(features)
+    return prediction
